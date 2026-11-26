@@ -1,0 +1,32 @@
+[package]
+name = "rvt"
+version = "0.1.0"
+edition = "2021"
+description = "Command-line configurator for Rapoo VT-series mice"
+license = "MIT"
+repository = "https://github.com/matheusgomes062/rvt"
+publish = false
+
+[lib]
+name = "rvt"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rvt"
+path = "src/main.rs"
+
+[features]
+# Exposes the in-memory fake mouse as `rvt::fake` (used by the window's demo mode).
+demo = []
+
+[dependencies]
+
+[workspace]
+members = ["gui"]
+resolver = "2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

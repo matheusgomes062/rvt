@@ -1,0 +1,20 @@
+[package]
+name = "rvt-gui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Window for configuring Rapoo VT-series mice"
+license = "MIT"
+repository = "https://github.com/matheusgomes062/rvt"
+publish = false
+
+[[bin]]
+name = "rvt-gui"
+path = "src/main.rs"
+
+[dependencies]
+rvt = { path = "..", features = ["demo"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "accesskit"] }
+png = "0.18"
+# The window handle for the title bar's colours (already in Cargo.lock through eframe).
+raw-window-handle = "0.6"

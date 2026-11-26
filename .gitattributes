@@ -1,0 +1,7 @@
+# Text is stored with LF in the repository; each checkout uses its own line endings.
+* text=auto
+
+# Never converted: the tests and the window embed these byte for byte.
+*.bin binary
+*.ttf binary
+*.png binary

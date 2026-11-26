@@ -1,0 +1,17 @@
+/target
+/dist
+*.pdb
+*.exe
+*.log
+*.bak
+*.rs.bk
+profile[0-9]-*.txt
+.env
+.env.*
+.vscode/
+.idea/
+.claude/
+graphify-out/
+Thumbs.db
+desktop.ini
+.DS_Store
