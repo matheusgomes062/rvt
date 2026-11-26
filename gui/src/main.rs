@@ -8,6 +8,7 @@
 
 mod about_ui;
 mod app;
+mod app_icon;
 mod backup_ui;
 mod buttons_ui;
 mod demo;
@@ -45,6 +46,7 @@ use worker::{Cmd, Emit, Ev};
 struct Args {
     demo: bool,
     screenshot: Option<PathBuf>,
+    icon: Option<PathBuf>,
     page: String,
     theme: String,
     lang: Option<String>,
@@ -60,6 +62,7 @@ fn parse_args() -> Result<Args, String> {
     let mut a = Args {
         demo: false,
         screenshot: None,
+        icon: None,
         page: "dpi".into(),
         theme: "dark".into(),
         lang: None,
@@ -76,6 +79,8 @@ fn parse_args() -> Result<Args, String> {
         match arg.as_str() {
             "--demo" => a.demo = true,
             "--screenshot" => a.screenshot = Some(PathBuf::from(value("--screenshot")?)),
+            // The icon files (scripts\icon.ps1): no window, no device.
+            "--icon" => a.icon = Some(PathBuf::from(value("--icon")?)),
             "--page" => a.page = value("--page")?,
             "--theme" => a.theme = value("--theme")?,
             "--lang" => a.lang = Some(value("--lang")?),
@@ -101,6 +106,9 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if let Some(folder) = &args.icon {
+        std::process::exit(write_icon(folder));
+    }
     // Windows' own animation setting counts for the window only: a screenshot is the
     // same on every machine, and `--reduced-motion` asks for it explicitly.
     theme::motion::set_reduced(args.reduced_motion || (args.screenshot.is_none() && !prefs::animations_enabled()));
@@ -110,6 +118,21 @@ fn main() {
     if let Err(e) = run_window(args.demo) {
         eprintln!("rvt-gui: {e}");
         std::process::exit(1);
+    }
+}
+
+fn write_icon(folder: &std::path::Path) -> i32 {
+    match app_icon::write(folder) {
+        Ok(files) => {
+            for f in files {
+                println!("wrote {}", f.display());
+            }
+            0
+        }
+        Err(e) => {
+            eprintln!("rvt-gui: {e}");
+            1
+        }
     }
 }
 
@@ -238,41 +261,13 @@ fn real_worker(emit: Emit) -> worker::Worker {
     worker::Worker::new(opener, Box::new(|| false), worker::BackupStore::Disk(rvt::backup::default_dir()), emit)
 }
 
-/// A plain 32 x 32 window icon (a white mouse outline on the accent, like the device
-/// tile), so eframe does not decode its own logo at start-up.
+/// The window's icon, the picture of `assets\rvt.ico`. eframe scales this one image
+/// (Lanczos) to the title bar's and the taskbar's sizes (16 and 32 px at 100 %, up to
+/// 32 and 64 at 200 %), so it is 64 px: scaled down it stays sharp, scaled up it would
+/// blur. Drawn here, eframe does not decode its own logo at start-up.
 fn icon() -> egui::IconData {
-    let (bg, fg) = (theme::LIGHT.accent, theme::LIGHT.on_accent);
-    let mut rgba = Vec::with_capacity(32 * 32 * 4);
-    let inside_round = |x: f32, y: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32| {
-        // max/min rather than clamp: when r is half the width the two bounds can
-        // cross by one float step (12.2 + 3.8 > 19.8 - 3.8), and clamp panics on that.
-        let cx = x.max(x0 + r).min(x1 - r);
-        let cy = y.max(y0 + r).min(y1 - r);
-        (x - cx).powi(2) + (y - cy).powi(2) <= r * r && x >= x0 && x <= x1 && y >= y0 && y <= y1
-    };
-    for py in 0..32 {
-        for px in 0..32 {
-            let (mut cov_bg, mut cov_fg) = (0.0f32, 0.0f32);
-            for sy in 0..4 {
-                for sx in 0..4 {
-                    let x = px as f32 + (sx as f32 + 0.5) / 4.0;
-                    let y = py as f32 + (sy as f32 + 0.5) / 4.0;
-                    if inside_round(x, y, 1.0, 1.0, 31.0, 31.0, 7.0) {
-                        cov_bg += 1.0 / 16.0;
-                        let outer = inside_round(x, y, 10.0, 6.0, 22.0, 26.0, 6.0);
-                        let inner = inside_round(x, y, 12.2, 8.2, 19.8, 23.8, 3.8);
-                        let wheel = (x - 16.0).abs() < 1.0 && (8.5..13.0).contains(&y);
-                        if (outer && !inner) || wheel {
-                            cov_fg += 1.0 / 16.0;
-                        }
-                    }
-                }
-            }
-            let mix = |b: u8, f: u8| (f32::from(b) * (cov_bg - cov_fg) / cov_bg.max(1e-6) + f32::from(f) * cov_fg / cov_bg.max(1e-6)) as u8;
-            rgba.extend_from_slice(&[mix(bg.r(), fg.r()), mix(bg.g(), fg.g()), mix(bg.b(), fg.b()), (cov_bg * 255.0) as u8]);
-        }
-    }
-    egui::IconData { rgba, width: 32, height: 32 }
+    let side = app_icon::WINDOW_SIZE;
+    egui::IconData { rgba: app_icon::window_rgba(), width: side, height: side }
 }
 
 fn run_window(demo_mode: bool) -> Result<(), String> {
@@ -321,10 +316,10 @@ mod tests {
     #[test]
     fn the_window_icon_draws_without_panicking() {
         let icon = super::icon();
-        assert_eq!((icon.width, icon.height), (32, 32));
-        assert_eq!(icon.rgba.len(), 32 * 32 * 4);
+        assert_eq!((icon.width, icon.height), (64, 64));
+        assert_eq!(icon.rgba.len(), 64 * 64 * 4);
         // Opaque in the middle, transparent in the corner outside the rounded square.
-        assert_eq!(icon.rgba[(16 * 32 + 4) * 4 + 3], 255);
+        assert_eq!(icon.rgba[(32 * 64 + 8) * 4 + 3], 255);
         assert_eq!(icon.rgba[3], 0);
     }
 }

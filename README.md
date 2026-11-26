@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/icon.png" alt="The rvt icon: a white mouse on a blue tile" width="96">
+</p>
+
 # rvt
 
 **English** | [Português (Brasil)](README.pt-BR.md)
@@ -35,7 +39,7 @@ The window above is running in demo mode, against a simulated mouse.
 
 ## Status
 
-rvt is at version 0.1.0. What has and has not been checked on a real mouse:
+rvt is at version 0.1.1. What has and has not been checked on a real mouse:
 
 - **Tested on real hardware.** A VT7 MAX (mouse firmware 1.45) through its 2.4 GHz receiver (USB id `24AE:1416`; receiver firmware read as 30 and 175, shown as 0.30 and 1.75), on Windows 11, using the command line:
   - reading the mouse and its settings;
@@ -117,7 +121,7 @@ All screenshots are of the demo mode (simulated mouse), in the dark theme. The w
 
 ## Download and run
 
-1. Download `rvt-gui.exe` (the window) and `rvt.exe` (the command line) from the [latest release](https://github.com/matheusgomes062/rvt/releases/latest) (v0.1.0). The release also carries `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
+1. Download `rvt-gui.exe` (the window) and `rvt.exe` (the command line) from the [latest release](https://github.com/matheusgomes062/rvt/releases/latest) (v0.1.1). The release also carries `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
 2. Run `rvt-gui.exe`, or open PowerShell in the folder that holds the files and run `.\rvt.exe help`.
 
 There is no installer. rvt needs Windows 10 or 11, 64-bit (tested on Windows 11), and no other runtime: the C runtime is linked in. The window needs a graphics driver with OpenGL 2.0 or newer (any normal GPU driver has it). If the window does not open, `rvt.exe` still works.
@@ -327,7 +331,7 @@ Privacy is the first requirement of the project. What rvt does not do:
 
 **What it reads from Windows, locally.** For the window only: the language (the `LC_ALL`, `LC_MESSAGES` and `LANG` variables first, then the Windows display language), the time zone offset (to show backup times), whether animations are on, and the light or dark setting (read by the window library). The window also sets the colours of its own title bar through a Windows call. Nothing leaves the computer.
 
-**What it writes.** Only these files: in `%LOCALAPPDATA%\rvt`, the profile backups (`backups\`) and `gui.txt` (language, theme and window size, written when you change one of them or resize the window); and, only when you ask, the macro file that `rvt macro export` writes where you say, or the backup file that `rvt backup FILE` writes where you say. Demo mode writes nothing, except that `--demo --screenshot FILE` saves the image FILE.
+**What it writes.** Only these files: in `%LOCALAPPDATA%\rvt`, the profile backups (`backups\`) and `gui.txt` (language, theme and window size, written when you change one of them or resize the window); and, only when you ask, the macro file that `rvt macro export` writes where you say, or the backup file that `rvt backup FILE` writes where you say. Demo mode writes nothing, except that `--demo --screenshot FILE` saves the image FILE. `rvt-gui.exe --icon FOLDER`, a developer mode that opens no window and touches no device, writes the three icon files (`rvt.ico`, `icon-256.png`, `icon-512.png`) into FOLDER.
 
 **How to check these claims yourself:**
 
@@ -351,7 +355,7 @@ cargo build --release --workspace
 cargo test --workspace
 ```
 
-The executables land in `target\release`: `rvt.exe` and `rvt-gui.exe`. `.cargo\config.toml` sets `-C target-feature=+crt-static`, which links the C runtime statically so both run without the Visual C++ redistributable. Release builds use `opt-level = "s"`, LTO and stripping (see `Cargo.toml`).
+The executables land in `target\release`: `rvt.exe` and `rvt-gui.exe`. Both carry the app's icon, `assets\rvt.ico`: a build script for each (`build.rs` for the command line, `gui\build.rs` for the window, both using `build\icon_res.rs`) turns it into a resource file and hands that to the linker, with no `rc.exe` and no extra crate. On a target other than Windows MSVC, or if the file is missing, the build only warns and the executables have no icon. `.cargo\config.toml` sets `-C target-feature=+crt-static`, which links the C runtime statically so both run without the Visual C++ redistributable. Release builds use `opt-level = "s"`, LTO and stripping (see `Cargo.toml`).
 
 If the folder path is too long, the linker fails with `LNK1104`. Use a shorter folder or point `CARGO_TARGET_DIR` at one:
 
@@ -370,6 +374,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\screenshots.ps1
 
 The script uses `target\debug\rvt-gui.exe` (or `$env:CARGO_TARGET_DIR\debug`, or what the `-Exe` parameter says) and writes to `docs\screenshots` (`-Out` changes the folder). The script first deletes the PNG files in the output folder. It makes the Portuguese set (every page in both themes, plus every state in dark) and the English set used by this README, named `<page>-<theme>-en[-<state>].png`. A single image comes from `rvt-gui.exe --demo --screenshot FILE --page dpi --theme dark --lang en`.
 
+**Icon.** The icon is drawn by the window's own code (`gui\src\app_icon.rs`), the same picture the window shows in its title bar and the taskbar. To regenerate `assets\rvt.ico` (16 to 256 px) and `docs\icon.png` (the image at the top of this README):
+
+```powershell
+cargo build -p rvt-gui
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\icon.ps1
+```
+
+The script finds `rvt-gui.exe` as the screenshot script does and runs `rvt-gui.exe --icon FOLDER`, which opens no window and touches no device. Rebuild afterwards so the executables carry the new icon. A test fails if the files in the repository no longer match the code.
+
 ## How it works and project layout
 
 **How a change is written.** Every change to a profile's settings or buttons goes the same way, in the window and in the command line (macros, switching and renaming profiles, and pairing have their own sequences, described in the behaviour notes of the command reference):
@@ -386,10 +399,12 @@ The transport layer has a guard: an explicit list of what may leave the program.
 
 - `src/`: the core crate `rvt` and the command line (`rvt.exe`). It has zero dependencies. Only `hid_windows.rs` contains `unsafe` code (the calls into Windows); the rest is pure and testable without hardware. `fake.rs` is the in-memory fake mouse and receiver: the tests use it, and so does the window's demo mode (`--demo`), through the `demo` feature.
 - `gui/`: the window crate `rvt-gui` (eframe/egui 0.37, `#![forbid(unsafe_code)]`). The Inter font is embedded from `gui/assets`.
+- `assets/rvt.ico`: the icon of both executables, made by `scripts/icon.ps1`.
+- `build.rs`, `gui/build.rs` and `build/icon_res.rs`: the build scripts that embed the icon in `rvt.exe` and `rvt-gui.exe` (standard library only).
 - `tests/fixtures/`: a profile block read from a VT7 MAX, for the tests.
 - `docs/PROTOCOL.md`: the protocol as verified on a VT7 MAX: HID interfaces, commands and replies, the memory map, profiles, macros and pairing, and what rvt does with each. It was written for interoperability, from observed USB traffic, from read-only probes of the device and from reading the vendor's web configurator as text. No vendor code, firmware or assets are included in this repository.
-- `docs/screenshots/`: the images, from the demo mode.
-- `scripts/`: `screenshots.ps1` (the images), `release.ps1` (the release build) and `third_party_notices.py` (the notices).
+- `docs/screenshots/`: the images, from the demo mode. `docs/icon.png`: the icon at 256 px, for this README.
+- `scripts/`: `screenshots.ps1` (the images), `icon.ps1` (the icon), `release.ps1` (the release build) and `third_party_notices.py` (the notices).
 - `LICENSE` and `THIRD-PARTY-NOTICES.txt`: the licences.
 
 ## Limitations and ideas

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/icon.png" alt="O ícone do rvt: um mouse branco sobre um quadrado azul" width="96">
+</p>
+
 # rvt
 
 [English](README.md) | **Português (Brasil)**
@@ -35,7 +39,7 @@ A janela acima está no modo de demonstração, com um mouse simulado.
 
 ## Estado atual
 
-O rvt está na versão 0.1.0. O que foi e o que não foi conferido num mouse de verdade:
+O rvt está na versão 0.1.1. O que foi e o que não foi conferido num mouse de verdade:
 
 - **Testado em hardware real.** Um VT7 MAX (firmware do mouse 1.45) pelo receptor de 2,4 GHz (id USB `24AE:1416`; firmware do receptor lido como 30 e 175, mostrado como 0.30 e 1.75), no Windows 11, pela linha de comando:
   - ler o mouse e as configurações;
@@ -117,7 +121,7 @@ Todas as capturas são do modo de demonstração (mouse simulado), no tema escur
 
 ## Baixar e executar
 
-1. Baixe o `rvt-gui.exe` (a janela) e o `rvt.exe` (a linha de comando) no [release mais recente](https://github.com/matheusgomes062/rvt/releases/latest) (v0.1.0). O release também traz `LICENSE` e `THIRD-PARTY-NOTICES.txt`.
+1. Baixe o `rvt-gui.exe` (a janela) e o `rvt.exe` (a linha de comando) no [release mais recente](https://github.com/matheusgomes062/rvt/releases/latest) (v0.1.1). O release também traz `LICENSE` e `THIRD-PARTY-NOTICES.txt`.
 2. Abra o `rvt-gui.exe`, ou abra o PowerShell na pasta onde estão os arquivos e rode `.\rvt.exe help`.
 
 Não há instalador. O rvt precisa do Windows 10 ou 11, 64 bits (testado no Windows 11), e de nenhum outro componente: o runtime de C vai dentro do executável. A janela precisa de um driver de vídeo com OpenGL 2.0 ou mais novo (qualquer driver de GPU comum tem). Se a janela não abrir, o `rvt.exe` continua funcionando.
@@ -327,7 +331,7 @@ A privacidade é o primeiro requisito do projeto. O que o rvt não faz:
 
 **O que ele lê do Windows, localmente.** Só para a janela: o idioma (primeiro as variáveis `LC_ALL`, `LC_MESSAGES` e `LANG`, depois o idioma de exibição do Windows), o fuso horário (para mostrar a hora dos backups), se as animações estão ligadas e a configuração de tema claro ou escuro (lida pela biblioteca da janela). A janela também define as cores da própria barra de título por uma chamada do Windows. Nada disso sai do computador.
 
-**O que ele salva.** Só estes arquivos: em `%LOCALAPPDATA%\rvt`, os backups do perfil (`backups\`) e o `gui.txt` (idioma, tema e tamanho da janela, salvos quando você muda um deles ou redimensiona a janela); e, só quando você manda, o arquivo de macro que `rvt macro export` salva onde você indicar, ou o arquivo de backup que `rvt backup ARQUIVO` salva onde você indicar. O modo de demonstração não salva nada, exceto que `--demo --screenshot ARQUIVO` salva a imagem ARQUIVO.
+**O que ele salva.** Só estes arquivos: em `%LOCALAPPDATA%\rvt`, os backups do perfil (`backups\`) e o `gui.txt` (idioma, tema e tamanho da janela, salvos quando você muda um deles ou redimensiona a janela); e, só quando você manda, o arquivo de macro que `rvt macro export` salva onde você indicar, ou o arquivo de backup que `rvt backup ARQUIVO` salva onde você indicar. O modo de demonstração não salva nada, exceto que `--demo --screenshot ARQUIVO` salva a imagem ARQUIVO. `rvt-gui.exe --icon PASTA`, um modo para desenvolvedores que não abre janela nem toca no mouse, salva os três arquivos do ícone (`rvt.ico`, `icon-256.png`, `icon-512.png`) em PASTA.
 
 **Como conferir você mesmo:**
 
@@ -351,7 +355,7 @@ cargo build --release --workspace
 cargo test --workspace
 ```
 
-Os executáveis ficam em `target\release`: `rvt.exe` e `rvt-gui.exe`. O `.cargo\config.toml` define `-C target-feature=+crt-static`, que liga o runtime de C de forma estática para que os dois rodem sem o redistribuível do Visual C++. As compilações de release usam `opt-level = "s"`, LTO e remoção de símbolos (veja o `Cargo.toml`).
+Os executáveis ficam em `target\release`: `rvt.exe` e `rvt-gui.exe`. Os dois levam o ícone do app, `assets\rvt.ico`: um script de build para cada um (`build.rs` para a linha de comando, `gui\build.rs` para a janela, os dois usando `build\icon_res.rs`) transforma o ícone num arquivo de recursos e o entrega ao linker, sem `rc.exe` e sem crate a mais. Num alvo que não seja Windows MSVC, ou se o arquivo faltar, a compilação só avisa e os executáveis ficam sem ícone. O `.cargo\config.toml` define `-C target-feature=+crt-static`, que liga o runtime de C de forma estática para que os dois rodem sem o redistribuível do Visual C++. As compilações de release usam `opt-level = "s"`, LTO e remoção de símbolos (veja o `Cargo.toml`).
 
 Se o caminho da pasta for muito longo, o linker falha com `LNK1104`. Use uma pasta mais curta ou aponte `CARGO_TARGET_DIR` para uma:
 
@@ -370,6 +374,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\screenshots.ps1
 
 O script usa `target\debug\rvt-gui.exe` (ou `$env:CARGO_TARGET_DIR\debug`, ou o que o parâmetro `-Exe` indicar) e escreve em `docs\screenshots` (`-Out` muda a pasta). O script começa apagando os arquivos PNG da pasta de saída. Ele gera o conjunto em português (todas as páginas nos dois temas, mais cada estado no tema escuro) e o conjunto em inglês usado pelo README em inglês, com nomes `<página>-<tema>-en[-<estado>].png`. Uma imagem avulsa sai de `rvt-gui.exe --demo --screenshot ARQUIVO --page dpi --theme dark --lang pt`.
 
+**Ícone.** O ícone é desenhado pelo próprio código da janela (`gui\src\app_icon.rs`), a mesma imagem que a janela mostra na barra de título e na barra de tarefas. Para gerar de novo o `assets\rvt.ico` (de 16 a 256 px) e o `docs\icon.png` (a imagem no topo deste README):
+
+```powershell
+cargo build -p rvt-gui
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\icon.ps1
+```
+
+O script encontra o `rvt-gui.exe` do mesmo jeito que o script das capturas e roda `rvt-gui.exe --icon PASTA`, que não abre janela nem toca em nenhum aparelho. Depois, compile de novo para que os executáveis levem o ícone novo. Um teste falha se os arquivos do repositório não baterem mais com o código.
+
 ## Como funciona e estrutura do projeto
 
 **Como uma alteração é salva.** Toda alteração nas configurações ou nos botões de um perfil passa pelo mesmo caminho, na janela e na linha de comando (macros, troca e renomeação de perfis e pareamento têm sequências próprias, descritas nas notas de comportamento da referência dos comandos):
@@ -386,10 +399,12 @@ A camada de transporte tem uma trava: uma lista explícita do que pode sair do p
 
 - `src/`: o crate do núcleo `rvt` e a linha de comando (`rvt.exe`). Tem zero dependências. Só o `hid_windows.rs` contém código `unsafe` (as chamadas ao Windows); o resto é puro e testável sem hardware. O `fake.rs` é o mouse e o receptor simulados em memória: os testes o usam, e o modo de demonstração da janela (`--demo`) também, pelo recurso `demo`.
 - `gui/`: o crate da janela `rvt-gui` (eframe/egui 0.37, `#![forbid(unsafe_code)]`). A fonte Inter vai embutida a partir de `gui/assets`.
+- `assets/rvt.ico`: o ícone dos dois executáveis, gerado pelo `scripts/icon.ps1`.
+- `build.rs`, `gui/build.rs` e `build/icon_res.rs`: os scripts de build que embutem o ícone no `rvt.exe` e no `rvt-gui.exe` (só com a biblioteca padrão).
 - `tests/fixtures/`: um bloco de perfil lido de um VT7 MAX, para os testes.
 - `docs/PROTOCOL.md`: o protocolo como foi verificado num VT7 MAX: interfaces HID, comandos e respostas, o mapa de memória, perfis, macros e pareamento, e o que o rvt faz com cada um. Foi escrito para fins de interoperabilidade, a partir do tráfego USB observado, de leituras de teste do aparelho (sem alterar nada) e da leitura do configurador web do fabricante como texto. Este repositório não inclui código, firmware nem arte do fabricante.
-- `docs/screenshots/`: as imagens, do modo de demonstração.
-- `scripts/`: `screenshots.ps1` (as imagens), `release.ps1` (a compilação de release) e `third_party_notices.py` (os avisos).
+- `docs/screenshots/`: as imagens, do modo de demonstração. `docs/icon.png`: o ícone em 256 px, para este README.
+- `scripts/`: `screenshots.ps1` (as imagens), `icon.ps1` (o ícone), `release.ps1` (a compilação de release) e `third_party_notices.py` (os avisos).
 - `LICENSE` e `THIRD-PARTY-NOTICES.txt`: as licenças.
 
 ## Limitações e ideias
